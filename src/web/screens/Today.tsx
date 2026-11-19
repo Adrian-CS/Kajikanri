@@ -43,10 +43,9 @@ export function Today() {
   };
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const zoneName = (id: number | null) => {
-    const z = state.zones.find((x) => x.id === id);
-    return z ? zoneLabel(z.name, lang) : '';
-  };
+  // Nombres de las zonas de una tarea, en el orden de la lista de zonas.
+  const zoneNames = (ids: number[]) =>
+    state.zones.filter((z) => ids.includes(z.id)).map((z) => zoneLabel(z.name, lang)).join(' · ');
 
   const counts = useMemo(() => {
     const c = { late: 0, due: 0, ok: 0 };
@@ -186,7 +185,7 @@ export function Today() {
                     <Link href={`/tasks/${x.id}`} className="task-main" style={{ color: 'inherit', textDecoration: 'none' }}>
                       <div className="task-title">
                         <b>{x.name}</b>
-                        <span>{zoneName(x.zone_id)}</span>
+                        <span>{zoneNames(x.zone_ids)}</span>
                       </div>
                       <div className={`bar c-${g.key}`}>
                         <div style={{ width: `${Math.max(4, Math.round(x.freshness * 100))}%` }} />

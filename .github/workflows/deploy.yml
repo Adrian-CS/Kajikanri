@@ -1,7 +1,8 @@
 # Despliega a Cloudflare en cada push a main (y a mano desde la pestaña Actions).
 # Secretos del repo: CLOUDFLARE_API_TOKEN (permiso Workers + D1) y CLOUDFLARE_ACCOUNT_ID.
 # Los secretos del Worker (SESSION_SECRET, INVITE_CODE, VAPID_PRIVATE_JWK) ya viven en
-# Cloudflare: wrangler deploy no los toca. Este workflow NO ejecuta schema.sql.
+# Cloudflare: wrangler deploy no los toca. Este workflow NO ejecuta schema.sql, solo las
+# migraciones de migrations/.
 name: Deploy
 
 on:
@@ -27,6 +28,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Migraciones pendientes de migrations/ (D1 lleva la cuenta de las ya aplicadas).
+      # Van antes del deploy y solo añaden: el código anterior sigue funcionando con ellas.
+      - run: npx wrangler d1 migrations apply kajikanri --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -33,7 +33,7 @@ async function body<T = Record<string, unknown>>(req: Request): Promise<T | null
 // ---------- estado completo para la PWA ----------
 const getState: Handler = async ({ env, user }) => {
   const db = env.DB;
-  const [tasks, zones, users, trash, paused, me, presets] = await db.batch([
+  const [tasks, zones, users, trash, paused, me, presets, taskZones] = await db.batch([
     db.prepare('SELECT * FROM tasks WHERE archived = 0'),
     db.prepare('SELECT id, name, sort FROM zones ORDER BY sort, id'),
     db.prepare('SELECT id, name FROM users ORDER BY created_at'),
@@ -43,10 +43,15 @@ const getState: Handler = async ({ env, user }) => {
       user.id,
     ),
     db.prepare("SELECT value FROM settings WHERE key = 'freq_presets'"),
+    db.prepare('SELECT task_id, zone_id FROM task_zones ORDER BY zone_id'),
   ]);
   const now = new Date();
   const rules = trash.results as unknown as TrashRule[];
   const pausedSince = (paused.results[0] as { value: string } | undefined)?.value ?? null;
+  const zonesOf = new Map<number, number[]>();
+  for (const r of taskZones.results as { task_id: number; zone_id: number }[]) {
+    zonesOf.set(r.task_id, [...(zonesOf.get(r.task_id) ?? []), r.zone_id]);
+  }
   return json({
     now: now.toISOString(),
     me: me.results[0],
@@ -56,7 +61,11 @@ const getState: Handler = async ({ env, user }) => {
     trash: { today: trashOn(rules, now, 0), tomorrow: trashOn(rules, now, 1) },
     pausedSince,
     freqPresets: parsePresets((presets.results[0] as { value: string } | undefined)?.value),
-    tasks: (tasks.results as any[]).map((t) => ({ ...t, ...taskStatus(t, pausedNow(t, pausedSince, now)) })),
+    tasks: (tasks.results as any[]).map((t) => ({
+      ...t,
+      zone_ids: zonesOf.get(t.id) ?? [],
+      ...taskStatus(t, pausedNow(t, pausedSince, now)),
+    })),
   });
 };
 
@@ -68,6 +77,31 @@ const pausedNow = (t: { anchor_at: string }, pausedSince: string | null, now: Da
   pausedSince && t.anchor_at < pausedSince ? new Date(pausedSince) : now;
 
 // ---------- tareas ----------
+/**
+ * Zonas de una tarea. Acepta `zone_ids` (lista) o, de una PWA vieja en caché, `zone_id` (una).
+ * Devuelve undefined si no viene ninguna de las dos, null si no es válido.
+ */
+async function parseZones(env: Env, b: any): Promise<number[] | null | undefined> {
+  let ids: unknown;
+  if ('zone_ids' in b) ids = b.zone_ids;
+  else if ('zone_id' in b) ids = b.zone_id === null ? [] : [b.zone_id];
+  else return undefined;
+  if (!Array.isArray(ids) || ids.length > 20 || !ids.every((n) => isInt(n, 1, Number.MAX_SAFE_INTEGER))) return null;
+  const unique = [...new Set(ids as number[])];
+  if (!unique.length) return [];
+  const { results } = await env.DB.prepare(`SELECT id FROM zones WHERE id IN (${unique.map(() => '?').join(',')})`)
+    .bind(...unique)
+    .all<{ id: number }>();
+  return results.length === unique.length ? unique : null;
+}
+
+/** Reemplaza las zonas de una tarea; tasks.zone_id queda como la primera. */
+const setZonesStmts = (env: Env, taskId: number, ids: number[]) => [
+  env.DB.prepare('DELETE FROM task_zones WHERE task_id = ?').bind(taskId),
+  ...ids.map((z) => env.DB.prepare('INSERT INTO task_zones (task_id, zone_id) VALUES (?, ?)').bind(taskId, z)),
+  env.DB.prepare('UPDATE tasks SET zone_id = ? WHERE id = ?').bind(ids[0] ?? null, taskId),
+];
+
 async function validAssignee(env: Env, v: unknown) {
   if (v === null || v === undefined) return true;
   if (typeof v !== 'string') return false;
@@ -82,8 +116,9 @@ const createTask: Handler = async ({ req, env }) => {
   if (!isInt(flex, 0, b.every_days)) return bad('flex_days');
   const est = b.est_minutes ?? null;
   if (!isNullableInt(est, 1, 600)) return bad('est_minutes');
-  const zone = b.zone_id ?? null;
-  if (!isNullableInt(zone, 1, Number.MAX_SAFE_INTEGER)) return bad('zone_id');
+  const parsed = await parseZones(env, b);
+  if (parsed === null) return bad('zone_ids');
+  const zones = parsed ?? [];
   if (!(await validAssignee(env, b.assignee_id))) return bad('assignee_id');
   // Al dar de alta se puede decir cuándo se hizo por última vez, para no empezar todo en verde.
   const ago = b.last_done_days_ago ?? 0;
@@ -94,9 +129,10 @@ const createTask: Handler = async ({ req, env }) => {
     `INSERT INTO tasks (name, zone_id, every_days, flex_days, est_minutes, assignee_id, rotate, anchor_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
   )
-    .bind(b.name.trim(), zone, b.every_days, flex, est, b.assignee_id ?? null, b.rotate ? 1 : 0, anchor)
-    .first();
-  return json(row, 201);
+    .bind(b.name.trim(), zones[0] ?? null, b.every_days, flex, est, b.assignee_id ?? null, b.rotate ? 1 : 0, anchor)
+    .first<{ id: number }>();
+  if (row && zones.length) await env.DB.batch(setZonesStmts(env, row.id, zones));
+  return json({ ...row, zone_ids: zones }, 201);
 };
 
 const updateTask: Handler = async ({ req, env, params }) => {
@@ -118,14 +154,17 @@ const updateTask: Handler = async ({ req, env, params }) => {
   if ('every_days' in b) { if (!isInt(b.every_days, 1, 365)) return bad('every_days'); set('every_days', b.every_days); }
   if ('flex_days' in b) { if (!isInt(b.flex_days, 0, every)) return bad('flex_days'); set('flex_days', b.flex_days); }
   if ('est_minutes' in b) { if (!isNullableInt(b.est_minutes, 1, 600)) return bad('est_minutes'); set('est_minutes', b.est_minutes); }
-  if ('zone_id' in b) { if (!isNullableInt(b.zone_id, 1, Number.MAX_SAFE_INTEGER)) return bad('zone_id'); set('zone_id', b.zone_id); }
+  const zones = await parseZones(env, b);
+  if (zones === null) return bad('zone_ids');
   if ('assignee_id' in b) { if (!(await validAssignee(env, b.assignee_id))) return bad('assignee_id'); set('assignee_id', b.assignee_id); }
   if ('rotate' in b) set('rotate', b.rotate ? 1 : 0);
-  if (!sets.length) return bad('nothing_to_update');
+  if (!sets.length && zones === undefined) return bad('nothing_to_update');
 
-  const row = await env.DB.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ? RETURNING *`)
-    .bind(...vals, id)
-    .first();
+  await env.DB.batch([
+    ...(sets.length ? [env.DB.prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id)] : []),
+    ...(zones ? setZonesStmts(env, id, zones) : []),
+  ]);
+  const row = await env.DB.prepare('SELECT * FROM tasks WHERE id = ?').bind(id).first();
   return json(row);
 };
 
@@ -213,10 +252,14 @@ const renameZone: Handler = async ({ req, env, params }) => {
 
 const deleteZone: Handler = async ({ env, params }) => {
   const id = Number(params[0]);
-  // Las tareas de la zona se quedan sin zona (también las archivadas, por el historial).
-  // Se hace explícito en vez de fiarse de ON DELETE SET NULL.
+  // Se quita la zona de sus tareas (también de las archivadas, por el historial); las que
+  // solo tenían esa se quedan sin zona. Explícito en vez de fiarse de ON DELETE.
   await env.DB.batch([
-    env.DB.prepare('UPDATE tasks SET zone_id = NULL WHERE zone_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM task_zones WHERE zone_id = ?').bind(id),
+    // tasks.zone_id pasa a otra de sus zonas, o a NULL si no le queda ninguna.
+    env.DB.prepare(
+      'UPDATE tasks SET zone_id = (SELECT MIN(zone_id) FROM task_zones WHERE task_id = tasks.id) WHERE zone_id = ?',
+    ).bind(id),
     env.DB.prepare('DELETE FROM zones WHERE id = ?').bind(id),
   ]);
   return json({ ok: true });

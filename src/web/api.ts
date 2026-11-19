@@ -5,7 +5,8 @@ import type { Lang } from './i18n';
 export interface Task {
   id: number;
   name: string;
-  zone_id: number | null;
+  zone_id: number | null; // la primera de zone_ids (compatibilidad); usar zone_ids
+  zone_ids: number[];
   every_days: number;
   flex_days: number;
   est_minutes: number | null;
@@ -64,7 +65,7 @@ export async function call<R = unknown>(method: string, path: string, body?: unk
 
 export type TaskInput = {
   name: string;
-  zone_id: number | null;
+  zone_ids: number[];
   every_days: number;
   flex_days: number;
   est_minutes: number | null;

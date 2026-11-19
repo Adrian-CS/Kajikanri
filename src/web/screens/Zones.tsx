@@ -29,7 +29,10 @@ export function Zones() {
     setState((s) => ({
       ...s,
       zones: s.zones.filter((z) => z.id !== id),
-      tasks: s.tasks.map((x) => (x.zone_id === id ? { ...x, zone_id: null } : x)),
+      tasks: s.tasks.map((x) => {
+        const zone_ids = x.zone_ids.filter((z) => z !== id);
+        return { ...x, zone_ids, zone_id: zone_ids[0] ?? null };
+      }),
     }));
     await api.deleteZone(id).catch(fail);
   };

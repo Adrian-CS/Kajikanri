@@ -19,7 +19,8 @@ export function TaskForm({ id }: { id?: number }) {
   const existing = id ? state.tasks.find((x) => x.id === id) : undefined;
 
   const [name, setName] = useState(existing?.name ?? '');
-  const [zone, setZone] = useState<number | null>(existing ? existing.zone_id : (state.zones[0]?.id ?? null));
+  const [zones, setZones] = useState<number[]>(existing ? existing.zone_ids : state.zones[0] ? [state.zones[0].id] : []);
+  const toggleZone = (id: number) => setZones((zs) => (zs.includes(id) ? zs.filter((x) => x !== id) : [...zs, id]));
   const [every, setEvery] = useState(existing?.every_days ?? 7);
   const [flex, setFlex] = useState(existing ? existing.flex_days > 0 : true);
   const [owner, setOwner] = useState<Owner>(existing ? (existing.rotate ? 'rotate' : (existing.assignee_id ?? 'any')) : 'any');
@@ -52,7 +53,7 @@ export function TaskForm({ id }: { id?: number }) {
     try {
       const z = await api.createZone(n.slice(0, 40));
       setState((s) => ({ ...s, zones: [...s.zones, z] }));
-      setZone(z.id);
+      setZones((zs) => [...zs, z.id]);
     } catch {
       setError(t.errorGeneric);
     }
@@ -89,7 +90,8 @@ export function TaskForm({ id }: { id?: number }) {
     const m = parseInt(mins, 10);
     const input: TaskInput = {
       name: name.trim(),
-      zone_id: zone,
+      // En el orden de la lista de zonas, no en el de los toques.
+      zone_ids: state.zones.map((z) => z.id).filter((id) => zones.includes(id)),
       every_days: every,
       flex_days: flex ? flexFor(every) : 0,
       est_minutes: m > 0 ? Math.min(600, m) : null,
@@ -144,10 +146,13 @@ export function TaskForm({ id }: { id?: number }) {
         </div>
 
         <div className="stack">
-          <div className="field-label">{t.zone}</div>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <div className="field-label">{t.zone}</div>
+            <div className="subtle" style={{ fontSize: 12 }}>{t.zonesHint}</div>
+          </div>
           <div className="chips">
             {state.zones.map((z) => (
-              <button key={z.id} type="button" className={`chip${zone === z.id ? ' sel' : ''}`} aria-pressed={zone === z.id} onClick={() => setZone(zone === z.id ? null : z.id)}>
+              <button key={z.id} type="button" className={`chip${zones.includes(z.id) ? ' sel' : ''}`} aria-pressed={zones.includes(z.id)} onClick={() => toggleZone(z.id)}>
                 {zoneLabel(z.name, lang)}
               </button>
             ))}

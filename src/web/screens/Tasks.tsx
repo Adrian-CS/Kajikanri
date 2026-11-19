@@ -31,7 +31,10 @@ export function Tasks() {
       )}
 
       {zones.map((z) => {
-        const items = state.tasks.filter((x) => x.zone_id === z.id || (z.id === null && !state.zones.some((y) => y.id === x.zone_id))).sort(byName);
+        // Una tarea con varias zonas sale en el grupo de cada una.
+        const items = state.tasks
+          .filter((x) => (z.id === null ? !x.zone_ids.some((id) => state.zones.some((y) => y.id === id)) : x.zone_ids.includes(z.id)))
+          .sort(byName);
         if (!items.length) return null;
         return (
           <section key={z.id ?? 'none'} className="group">

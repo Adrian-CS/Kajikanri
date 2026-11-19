@@ -93,6 +93,13 @@ se vean envejecer. Fuera de eso, ninguna otra parte del código sabe que existi�
 Las fechas se guardan en ISO UTC. Los días se cuentan en JST (UTC+9 fijo, Japón no tiene
 horario de verano) con `jstDay()`. Nunca usar la hora local del Worker ni `toLocaleDateString`.
 
+### Varias zonas por tarea
+«Fregar el suelo» se hace en Dormitorio y Salón: las zonas de una tarea están en la tabla
+`task_zones` (migración `0001`). `tasks.zone_id` se mantiene como la primera zona, solo para
+que una PWA vieja en caché siga viendo algo coherente; el código nuevo usa `zone_ids`.
+La API acepta `zone_ids` (lista) y, por compatibilidad, `zone_id` (una). En Tareas, una tarea
+con varias zonas sale en el grupo de cada una.
+
 ### Basura: calendario fijo, aparte de las tareas
 La recogida sí va por día de la semana, así que no encaja en el modelo de frecuencia.
 `trash_rules.weekdays` = `'1,4'` (0 = domingo); `weeks` = `NULL` (todas) o `'2,4'` (第2・第4).
@@ -138,7 +145,7 @@ como mucho un aviso de cada tipo al día. Si el envío falla, ese día no se rei
 
 ## Estado
 
-Repo: https://github.com/Adrian-CS/Kajikanri (rama `main`). Última sesión: 2026-11-06.
+Repo: https://github.com/Adrian-CS/Kajikanri (rama `main`). Última sesión: 2026-11-19.
 
 **Hecho**
 - `schema.sql` v1, ejecutado en D1 remoto.
@@ -159,9 +166,11 @@ Repo: https://github.com/Adrian-CS/Kajikanri (rama `main`). Última sesión: 202
   `kajikanri` (verificado con `wrangler secret list`).
 - `schema.sql` **ya ejecutado en remoto** (versión con `users.email` y `credentials` como
   Nefuda, verificado). No volver a ejecutarlo: usa `CREATE TABLE` sin `IF NOT EXISTS`.
-  Cambios futuros de esquema → ficheros de migración aparte (`ALTER TABLE`).
+- Cambios de esquema → `migrations/NNNN_nombre.sql` (wrangler d1 migrations). El workflow
+  las aplica en remoto antes de desplegar; D1 apunta cuáles ya se aplicaron. Tienen que ser
+  compatibles con el código anterior (solo añadir), porque se aplican antes del deploy.
 - Despliegue automático: `.github/workflows/deploy.yml` hace typecheck + tests + build +
-  `wrangler deploy` en cada push a `main`. Usa los secretos del repo `CLOUDFLARE_API_TOKEN`
+  migraciones + `wrangler deploy` en cada push a `main`. Usa los secretos del repo `CLOUDFLARE_API_TOKEN`
   y `CLOUDFLARE_ACCOUNT_ID`. No ejecuta `schema.sql` ni toca los secretos del Worker.
 
 **Frontend (2026-10-08)**
@@ -214,6 +223,7 @@ Todas bajo `/api`, requieren sesión salvo `/api/auth/*`.
 | POST | `/completions/:id/undo` | Deshace (solo el último de la tarea) |
 | POST | `/zones` | Nueva zona |
 | PATCH / DELETE | `/zones/:id` | Renombra / quita una zona (sus tareas quedan sin zona) |
+| — | `/tasks` (alta y edición) | Zonas en `zone_ids: number[]`; `zone_id` aún se acepta |
 | PUT | `/trash` | Reemplaza las reglas de basura |
 | PUT | `/presets` | `{ days: number[] }` reemplaza las frecuencias rápidas propias |
 | POST | `/pause` | `{ on: boolean }` modo viaje |
@@ -233,6 +243,7 @@ npm i -D wrangler @cloudflare/workers-types vite-plugin-pwa workbox-precaching w
 
 npx wrangler d1 create kajikanri                   # pegar el id en wrangler.toml
 npx wrangler d1 execute kajikanri --remote --file=./schema.sql
+npx wrangler d1 migrations apply kajikanri --remote   # lo hace también el workflow
 node scripts/vapid.mjs                             # clave pública → wrangler.toml
 npx wrangler secret put VAPID_PRIVATE_JWK
 npx wrangler secret put SESSION_SECRET
@@ -240,6 +251,7 @@ npx wrangler secret put INVITE_CODE
 npm run build && npx wrangler deploy
 ```
 
-En desarrollo: `npx wrangler dev` (puerto 8787) y `npm run dev` en otra terminal; Vite hace
+En desarrollo: D1 local con `npx wrangler d1 execute kajikanri --local --file=./schema.sql` y
+`npx wrangler d1 migrations apply kajikanri --local`; luego `npx wrangler dev` (puerto 8787) y `npm run dev` en otra terminal; Vite hace
 proxy de `/api`. Para probar el cron en local: `npx wrangler dev --test-scheduled` y
 `curl "http://localhost:8787/__scheduled?cron=*/30+*+*+*+*"`.
