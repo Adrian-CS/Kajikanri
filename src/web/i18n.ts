@@ -1,7 +1,8 @@
-// Diccionario de la interfaz. Todo texto nuevo va en los dos idiomas o no va.
+// Diccionario de la interfaz. Todo texto nuevo va en los tres idiomas (ES, JA, EN) o no va.
 // Los nombres de tareas, zonas y tipos de basura son texto del usuario: no pasan por aquí.
 
-export type Lang = 'es' | 'ja';
+export type Lang = 'es' | 'ja' | 'en';
+export const LANGS: Lang[] = ['es', 'ja', 'en'];
 
 const es = {
   // navegación
@@ -336,16 +337,184 @@ const ja: Dict = {
   inviteInvalid: '招待コードが正しくありません。',
 };
 
-export const dict: Record<Lang, Dict> = { es, ja };
+const en: Dict = {
+  navToday: 'Today',
+  navTasks: 'Tasks',
+  navTrash: 'Trash',
+  navSettings: 'Settings',
+  back: 'Back',
+  save: 'Save',
+  saving: 'Saving…',
+  cancel: 'Cancel',
+  loading: 'Loading…',
+  errorGeneric: 'Something went wrong. Please try again.',
+  retry: 'Retry',
+  updateReady: 'A new version is available',
+  updateNow: 'Update',
+
+  today: 'Today',
+  newTask: 'New task',
+  countLate: 'overdue',
+  countDue: 'due today',
+  countOk: 'on track',
+  groupLate: 'Overdue',
+  groupDue: 'Today & tomorrow',
+  groupOk: 'On track',
+  quick: 'I have 15 minutes',
+  quickEmpty: 'Nothing urgent fits in 15 minutes.',
+  markDone: 'Mark as done',
+  done: (name: string) => `${name} · done`,
+  undo: 'Undo',
+  undoFailed: 'This can no longer be undone',
+  doneToday: 'done today',
+  daysAgo: (n: number) => (n === 1 ? '1 day ago' : `${n} days ago`),
+  everyN: (n: number) => `every ${n} d`,
+  lateBy: (n: number) => (n === 1 ? '1 day overdue' : `${n} days overdue`),
+  dueToday: 'due today',
+  dueTomorrow: 'due tomorrow',
+  inDays: (n: number) => `in ${n} days`,
+  aboutMin: (n: number) => `~${n} min`,
+  trashToday: (k: string) => `Today: ${k}`,
+  trashTomorrow: (k: string) => `Tomorrow: ${k}`,
+  trashTomorrowHint: 'Take it out tonight or before 8:00',
+  trashTodayHint: 'Before 8:00',
+  pausedBanner: 'Travel mode is on: nothing gets overdue and there are no notifications.',
+  emptyTitle: 'No tasks yet',
+  emptyBody: 'Add what gets cleaned at home and how often.',
+  emptyCta: 'Add the first one',
+  allClear: 'All on track. Nothing to do today.',
+  anyone: 'Anyone',
+
+  tasks: 'Tasks',
+  noZone: 'No area',
+  zones: 'Areas',
+  editZones: 'Edit areas',
+  zonesIntro: 'Name changes are saved when you leave the field.',
+  removeZone: 'Remove area',
+  zoneDeleteConfirm: (name: string) => `Remove the area “${name}”? Its tasks will have no area.`,
+  zonesEmpty: 'No areas.',
+
+  editTask: 'Edit task',
+  name: 'Name',
+  namePlaceholder: 'Clean the bathroom',
+  zone: 'Area',
+  zonesHint: 'You can pick several',
+  addZone: 'New area',
+  zonePrompt: 'Area name',
+  frequency: 'Frequency',
+  everyDays: (n: number) => (n === 1 ? 'Every day' : `Every ${n} days`),
+  sinceLast: 'since it was last done',
+  fewer: 'Fewer days',
+  more: 'More days',
+  preset3: '3 d',
+  preset7: '1 wk',
+  preset14: '2 wk',
+  preset30: '1 mo',
+  presetDays: (n: number) => `${n} d`,
+  addFreq: 'Other frequency',
+  freqDays: 'Days',
+  freqAdd: 'Add',
+  freqDone: 'Done',
+  removeFreq: (n: number) => `Remove ${n} d`,
+  flex: 'Flexible margin',
+  flexOn: (n: number) => `Not marked overdue until ${n} days`,
+  flexOff: (n: number) => `Overdue as soon as ${n} days pass`,
+  who: 'Who does it?',
+  rotate: 'Take turns',
+  duration: 'Approximate time (for “I have 15 minutes”)',
+  minutes: 'min',
+  lastDone: 'When was it last done?',
+  lastDoneToday: 'Today',
+  lastDoneAgo: (n: number) => `${n} days ago`,
+  lastDoneOther: 'Other',
+  lastDoneUse: 'Use',
+  daysAgoLabel: 'Days ago',
+  saveTask: 'Save task',
+  archive: 'Remove task',
+  archiveConfirm: 'Remove this task? Its history is kept.',
+  history: 'History',
+  historyEmpty: 'Never done yet.',
+  notFound: 'Task not found.',
+
+  trash: 'Trash',
+  trashIntro: 'Fixed collection schedule. I’ll remind you the night before.',
+  trashKind: 'Type',
+  trashKindPlaceholder: 'Burnable',
+  weekdays: 'Days',
+  weeks: 'Weeks of the month',
+  everyWeek: 'Every',
+  nthWeek: (n: number) => ['1st', '2nd', '3rd', '4th', '5th'][n - 1] ?? `${n}th`,
+  addRule: 'Add type',
+  removeRule: 'Remove',
+  trashEmpty: 'No rules yet.',
+  saved: 'Saved',
+  dayNames: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  ruleSummary: (days: string, weeks: string | null) => (weeks ? `${weeks} week · ${days}` : days),
+  invalidRule: 'Each type needs a name and at least one day.',
+
+  settings: 'Settings',
+  preview: 'How the notification will look',
+  previewTitle: 'Today: bathroom, sheets, sink',
+  previewBody: '1 overdue · ~45 min in total',
+  notifications: 'Notifications',
+  daily: 'Daily summary',
+  dailyHint: 'A single notification with everything for the day',
+  earlier: 'Earlier',
+  later: 'Later',
+  notifyLate: 'Remind me of overdue tasks',
+  notifyLateHint: 'An extra notification at 19:00 if something is 3+ days overdue',
+  notifyTrash: 'Trash reminder',
+  notifyTrashHint: 'The night before, at 21:00',
+  travel: 'Travel mode',
+  travelOff: 'Pauses all tasks and notifications',
+  travelOn: 'Paused: nothing gets overdue',
+  device: 'This device',
+  pushOk: 'Notifications are on for this device',
+  pushOff: 'Notifications are off here',
+  pushDenied: 'The browser has blocked notifications. Turn them on in your system settings.',
+  pushUnsupported: 'This browser does not support notifications.',
+  pushEnable: 'Turn on notifications',
+  pushDisable: 'Turn off',
+  pushTest: 'Send a test',
+  pushTestSent: 'Sent. It should arrive in a few seconds.',
+  installTitle: 'Install the app to get notifications',
+  installBody: 'On iPhone, notifications only work with the app on the home screen.',
+  installStep1: 'Tap Safari’s Share button (the square with the arrow).',
+  installStep2: 'Choose “Add to Home Screen”.',
+  installStep3: 'Open Kajikanri from the new icon and come back here.',
+  you: 'You',
+  yourName: 'Your name',
+  language: 'Language',
+  logout: 'Log out',
+
+  loginTitle: 'Kajikanri',
+  loginTagline: 'Housework, without the stress.',
+  login: 'Sign in with a passkey',
+  registerToggle: 'It’s my first time here',
+  loginToggle: 'I already have an account',
+  email: 'Email',
+  invite: 'Invitation code',
+  register: 'Create passkey',
+  loginFailed: 'Could not sign in.',
+  inviteInvalid: 'The invitation code is not valid.',
+};
+
+export const dict: Record<Lang, Dict> = { es, ja, en };
 export type T = Dict;
 
-export const guessLang = (): Lang => (navigator.language?.toLowerCase().startsWith('ja') ? 'ja' : 'es');
+/** Idioma de la pantalla de login, antes de saber el del usuario: el del navegador, o español. */
+export const guessLang = (): Lang => {
+  const l = navigator.language?.toLowerCase() ?? '';
+  return l.startsWith('ja') ? 'ja' : l.startsWith('en') ? 'en' : 'es';
+};
 
 const WEEKDAYS: Record<Lang, string[]> = {
   es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
   ja: ['日', '月', '火', '水', '木', '金', '土'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
 };
 const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Fecha de cabecera en JST, sin toLocaleDateString (ver CLAUDE.md). */
 export function headerDate(lang: Lang, now: Date): string {
@@ -354,6 +523,7 @@ export function headerDate(lang: Lang, now: Date): string {
   const d = j.getUTCDate();
   const m = j.getUTCMonth();
   if (lang === 'ja') return `${m + 1}月${d}日（${wd}）`;
+  if (lang === 'en') return `${wd}, ${MONTHS_EN[m]} ${d}`;
   return `${wd[0].toUpperCase()}${wd.slice(1)}, ${d} ${MONTHS_ES[m]}`;
 }
 
@@ -362,11 +532,25 @@ export function headerDate(lang: Lang, now: Date): string {
  * usuario: se muestran traducidas. Las zonas que crea el usuario se muestran tal cual.
  */
 const DEFAULT_ZONES: Record<string, Record<Lang, string>> = {
-  Baño: { es: 'Baño', ja: 'お風呂' },
-  Cocina: { es: 'Cocina', ja: 'キッチン' },
-  Salón: { es: 'Salón', ja: 'リビング' },
-  Dormitorio: { es: 'Dormitorio', ja: '寝室' },
-  Entrada: { es: 'Entrada', ja: '玄関' },
+  Baño: { es: 'Baño', ja: 'お風呂', en: 'Bathroom' },
+  Cocina: { es: 'Cocina', ja: 'キッチン', en: 'Kitchen' },
+  Salón: { es: 'Salón', ja: 'リビング', en: 'Living room' },
+  Dormitorio: { es: 'Dormitorio', ja: '寝室', en: 'Bedroom' },
+  Entrada: { es: 'Entrada', ja: '玄関', en: 'Entrance' },
 };
+
+/** Fecha corta en JST para el historial: 2026/10/8 · 8/10/2026 · Oct 8, 2026. */
+export function shortDate(lang: Lang, iso: string): string {
+  const j = new Date(new Date(iso).getTime() + 9 * 3_600_000);
+  const y = j.getUTCFullYear();
+  const m = j.getUTCMonth();
+  const d = j.getUTCDate();
+  if (lang === 'ja') return `${y}/${m + 1}/${d}`;
+  if (lang === 'en') return `${MONTHS_EN[m]} ${d}, ${y}`;
+  return `${d}/${m + 1}/${y}`;
+}
+
+/** Separador para listas de texto del usuario («Plástico, Latas» / 「可燃、資源」). */
+export const listSep = (lang: Lang) => (lang === 'ja' ? '、' : ', ');
 
 export const zoneLabel = (name: string, lang: Lang) => DEFAULT_ZONES[name]?.[lang] ?? name;

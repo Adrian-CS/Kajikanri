@@ -21,7 +21,8 @@ vez toca el jueves siguiente.
 ## Restricciones que no se negocian
 
 1. **Gratis.** Workers + D1 + Cron Triggers del plan free. Sin servicios de push de terceros.
-2. **Bilingüe ES / JA.** Texto nuevo de la interfaz va a los dos idiomas o no va.
+2. **Trilingüe ES / JA / EN.** Texto nuevo de la interfaz va a los tres idiomas o no va
+   (también los avisos del cron en `cron.ts` y el de prueba en `api.ts`).
    Los nombres de tareas y zonas son texto del usuario y **no se traducen**. Excepción: las
    cinco zonas que crea `schema.sql` (Baño, Cocina…) se muestran traducidas con `zoneLabel()`
    en `i18n.ts`, buscando por el nombre en español guardado en D1.
@@ -145,7 +146,7 @@ como mucho un aviso de cada tipo al día. Si el envío falla, ese día no se rei
 
 ## Estado
 
-Repo: https://github.com/Adrian-CS/Kajikanri (rama `main`). Última sesión: 2026-11-19.
+Repo: https://github.com/Adrian-CS/Kajikanri (rama `main`). Última sesión: 2026-12-23.
 
 **Hecho**
 - `schema.sql` v1, ejecutado en D1 remoto.
@@ -184,7 +185,9 @@ Repo: https://github.com/Adrian-CS/Kajikanri (rama `main`). Última sesión: 202
   deshacer), Tareas (`/tasks`), Nueva/editar (`/tasks/new`, `/tasks/:id`, con historial y
   archivar), Basura (`/trash`, editor de reglas), Ajustes (`/settings`, avisos, modo viaje,
   push del dispositivo, ayuda de instalación iOS si `needs-install`, idioma), Login (passkeys).
-- `src/web/i18n.ts`: diccionario ES/JA tipado (JA tiene que tener las mismas claves que ES).
+- `src/web/i18n.ts`: diccionario ES/JA/EN tipado (JA y EN tienen que tener las mismas claves
+  que ES, o `tsc` falla). Fechas con `headerDate()` y `shortDate()`, listas con `listSep()`:
+  no escribir `lang === 'ja' ? … : …` en las pantallas. El idioma del login sale del navegador.
   Los errores del Worker de auth vienen en español: la PWA los traduce por código HTTP.
 - Iconos generados en `public/` (check blanco sobre #1F5A52) + `apple-touch-icon.png`.
 - Zonas: pantalla `/zones` (desde Tareas) para renombrar, quitar y añadir. Al quitar una

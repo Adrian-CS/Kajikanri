@@ -5,7 +5,7 @@ import { jstDate, jstMinutes, taskStatus, trashOn, type TrashRule } from '../sha
 
 interface UserRow {
   id: string;
-  lang: 'es' | 'ja';
+  lang: 'es' | 'ja' | 'en';
   notify_minute: number;
   notify_late: number;
   notify_trash: number;
@@ -49,6 +49,17 @@ const msg = {
     trash: (kinds: string) => `明日は${kinds}の日`,
     trashBody: '今夜か朝8時までに出してください',
     sep: '、',
+  },
+  en: {
+    daily: (names: string) => `Today: ${names}`,
+    dailyBody: (late: number, mins: number) =>
+      [late ? `${late} overdue` : '', mins ? `~${mins} min in total` : ''].filter(Boolean).join(' · ') ||
+      'Open the app to see the list',
+    late: (names: string) => `Piling up: ${names}`,
+    lateBody: 'Several days overdue',
+    trash: (kinds: string) => `Tomorrow: ${kinds}`,
+    trashBody: 'Take it out tonight or before 8:00',
+    sep: ', ',
   },
 };
 

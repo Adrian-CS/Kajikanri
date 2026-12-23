@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { taskStatus, type Status } from '../../shared/time';
 import { api, type AppState, type Task } from '../api';
-import { headerDate, zoneLabel, type T } from '../i18n';
+import { headerDate, listSep, zoneLabel, type T } from '../i18n';
 import { useLoaded } from '../store';
 import { Icon } from '../ui';
 
@@ -151,12 +151,12 @@ export function Today() {
               {Icon.trash()}
               {trashTomorrow.length > 0 ? (
                 <div>
-                  <strong>{t.trashTomorrow(trashTomorrow.join(lang === 'ja' ? '、' : ', '))}</strong>
+                  <strong>{t.trashTomorrow(trashTomorrow.join(listSep(lang)))}</strong>
                   <span className="hint">{t.trashTomorrowHint}</span>
                 </div>
               ) : (
                 <div>
-                  <strong>{t.trashToday(trashToday.join(lang === 'ja' ? '、' : ', '))}</strong>
+                  <strong>{t.trashToday(trashToday.join(listSep(lang)))}</strong>
                   <span className="hint">{t.trashTodayHint}</span>
                 </div>
               )}

@@ -348,7 +348,7 @@ const updateMe: Handler = async ({ req, env, user }) => {
   const sets: string[] = [];
   const vals: unknown[] = [];
   if ('name' in b) { if (!isText(b.name, 40)) return bad('name'); sets.push('name = ?'); vals.push(b.name.trim()); }
-  if ('lang' in b) { if (b.lang !== 'es' && b.lang !== 'ja') return bad('lang'); sets.push('lang = ?'); vals.push(b.lang); }
+  if ('lang' in b) { if (!['es', 'ja', 'en'].includes(b.lang)) return bad('lang'); sets.push('lang = ?'); vals.push(b.lang); }
   if ('notify_minute' in b) { if (!isInt(b.notify_minute, 0, 1439)) return bad('notify_minute'); sets.push('notify_minute = ?'); vals.push(b.notify_minute); }
   if ('notify_late' in b) { sets.push('notify_late = ?'); vals.push(b.notify_late ? 1 : 0); }
   if ('notify_trash' in b) { sets.push('notify_trash = ?'); vals.push(b.notify_trash ? 1 : 0); }
@@ -387,7 +387,7 @@ const unsubscribe: Handler = async ({ req, env, user }) => {
 
 const testPush: Handler = async ({ env, user }) => {
   const me = await env.DB.prepare('SELECT lang FROM users WHERE id = ?').bind(user.id).first<{ lang: string }>();
-  const body = me?.lang === 'ja' ? 'テスト通知 ✓' : 'Prueba de notificación ✓';
+  const body = { ja: 'テスト通知 ✓', en: 'Test notification ✓' }[me?.lang ?? ''] ?? 'Prueba de notificación ✓';
   await pushToUser(env, user.id, { title: 'Kajikanri', body, tag: 'test', url: '/' });
   return json({ ok: true });
 };
