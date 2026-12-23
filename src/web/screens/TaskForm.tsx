@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { api, type TaskInput } from '../api';
-import { zoneLabel } from '../i18n';
+import { shortDate, zoneLabel } from '../i18n';
 import { useLoaded } from '../store';
 import { Icon, Segmented, Toggle, TopBar } from '../ui';
 
@@ -129,12 +129,7 @@ export function TaskForm({ id }: { id?: number }) {
     ...(state.users.length > 1 ? [{ key: 'rotate' as Owner, label: t.rotate }] : []),
   ];
   const presetLabel = { 3: t.preset3, 7: t.preset7, 14: t.preset14, 30: t.preset30 };
-  const fmt = (iso: string) => {
-    const j = new Date(new Date(iso).getTime() + 9 * 3_600_000);
-    return lang === 'ja'
-      ? `${j.getUTCFullYear()}/${j.getUTCMonth() + 1}/${j.getUTCDate()}`
-      : `${j.getUTCDate()}/${j.getUTCMonth() + 1}/${j.getUTCFullYear()}`;
-  };
+  const fmt = (iso: string) => shortDate(lang, iso);
 
   return (
     <>

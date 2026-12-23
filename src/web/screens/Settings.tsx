@@ -199,6 +199,7 @@ export function Settings() {
           options={[
             { key: 'es', label: 'Español' },
             { key: 'ja', label: '日本語' },
+            { key: 'en', label: 'English' },
           ]}
           value={me.lang}
           onChange={(lang) => patch({ lang })}
