@@ -131,7 +131,7 @@ como mucho un aviso de cada tipo al día. Si el envío falla, ese día no se rei
 - **El permiso se pide desde un toque del usuario.** Nunca llamar a `enablePush()` al cargar.
 - **Cada push debe mostrar una notificación** (`userVisibleOnly`). Si el SW recibe un push y no
   muestra nada, Safari acaba revocando el permiso. No usar push silenciosos para sincronizar.
-- **`VAPID_SUBJECT` tiene que ser un `mailto:` o `https:` real**: Apple rechaza el push si no.
+- **`VAPID_CONTACT` tiene que ser un `mailto:` o `https:` real**: Apple rechaza el push si no.
 - **Regenerar las claves VAPID invalida todas las suscripciones.** Generarlas una vez.
 - **Tipos de ECDH en Workers**: el runtime acepta `public` (estándar) y workers-types lo declara
   como `$public`. Por eso hay un cast en `push.ts`. No "arreglarlo" cambiando a `$public`.
@@ -161,7 +161,8 @@ Repo: https://github.com/Adrian-CS/Kajikanri (rama `main`). Última sesión: 202
 - D1 `kajikanri` creada (APAC), `database_id` ya en `wrangler.toml`.
 - Claves VAPID generadas: pública en `wrangler.toml`, privada como secreto.
   **No volver a ejecutar `scripts/vapid.mjs`** (invalidaría las suscripciones).
-- `VAPID_SUBJECT` = `mailto:tu@email.com`.
+- El contacto VAPID (`mailto:` real) va en el secreto `VAPID_CONTACT`, no en `wrangler.toml`,
+  para no publicar el email en el repo. `VAPID_SUBJECT` solo se lee como respaldo.
 - Secretos `VAPID_PRIVATE_JWK`, `SESSION_SECRET` e `INVITE_CODE` puestos en el Worker
   `kajikanri` (verificado con `wrangler secret list`).
 - `schema.sql` **ya ejecutado en remoto** (versión con `users.email` y `credentials` como
@@ -248,6 +249,7 @@ node scripts/vapid.mjs                             # clave pública → wrangler
 npx wrangler secret put VAPID_PRIVATE_JWK
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put INVITE_CODE
+npx wrangler secret put VAPID_CONTACT               # mailto:tu@email
 npm run build && npx wrangler deploy
 ```
 

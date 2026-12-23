@@ -8,7 +8,10 @@ export interface Env {
   INVITE_CODE: string;
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_JWK: string;
-  VAPID_SUBJECT: string;
+  /** Contacto VAPID (`mailto:` o `https:`), como secreto para no publicarlo en el repo. */
+  VAPID_CONTACT?: string;
+  /** Antes iba en [vars]; solo como respaldo mientras no exista VAPID_CONTACT. */
+  VAPID_SUBJECT?: string;
 }
 
 export default {

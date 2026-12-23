@@ -97,7 +97,7 @@ async function vapidAuth(endpoint: string, env: Env): Promise<string> {
       JSON.stringify({
         aud: new URL(endpoint).origin,
         exp: Math.floor(Date.now() / 1000) + 12 * 3600,
-        sub: env.VAPID_SUBJECT,
+        sub: env.VAPID_CONTACT || env.VAPID_SUBJECT,
       }),
     ),
   );
